@@ -21,6 +21,7 @@
             packages = with pkgs; [
               yarn
               go_1_26
+              golangci-lint
               nodejs_22
               corepack
               gnumake
