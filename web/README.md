@@ -56,7 +56,7 @@ and selects the direct native compiler's executable correctly.
 `vite-tsconfig-paths` stays on stable 6.1.1 with its default parser
 (`parseNative` is disabled). Version 7 is currently an alpha, so it is not
 required for this migration. Vitest and `@vitest/coverage-v8` stay aligned at
-4.1.11, and test globals come from `vitest/globals` rather than Jest types.
+4.1.12, and test globals come from `vitest/globals` rather than Jest types.
 
 ## Environment variables
 
