@@ -1,58 +1,33 @@
 {
   "Interface - General": [
     {
-      "issueId": 567,
-      "url": "pull/567",
-      "description": "Render cursor position in the status bar"
+      "issueId": 646,
+      "url": "pull/646",
+      "description": "Add status bar controls to adjust and reset editor zoom"
     },
     {
-      "issueId": 586,
-      "url": "pull/586",
-      "description": "Improve user experience on smaller screens"
-    },
-    {
-      "issueId": 591,
-      "url": "pull/591",
-      "description": "Fix page behavior on iOS Safari"
-    },
-    {
-      "issueId": 590,
-      "url": "pull/590",
-      "description": "Lazy load xterm.js backends"
+      "issueId": 668,
+      "url": "pull/668",
+      "description": "Fix Output pane Copy button not copying selected text"
     }
   ],
   "Interface - Editor": [
     {
-      "issueId": 547,
-      "url": "pull/547",
-      "description": "Migrate from Monaco editor to CodeMirror"
-    },
-    {
-      "issueId": 551,
-      "url": "pull/551",
-      "description": "Support relative line numbers in Vim mode"
-    },
-    {
-      "issueId": 566,
-      "url": "pull/566",
-      "description": "Improve completion list appearance on small screens"
-    },
-    {
-      "issueId": 565,
-      "url": "pull/565",
-      "description": "Handle import aliases for package autocomplete"
-    },
-    {
-      "issueId": 572,
-      "url": "pull/572",
-      "description": "Support JSON and text files"
+      "issueId": 669,
+      "url": "pull/669",
+      "description": "Add setting to toggle autocomplete and use Tab to accept suggestions"
     }
   ],
-  "Go - Misc": [
+  "Go - WebAssembly": [
     {
-      "issueId": 582,
-      "url": "pull/582",
-      "description": "Fix hover documentation formatting"
+      "issueId": 670,
+      "url": "pull/670",
+      "description": "Upgrade to Go 1.27"
+    },
+    {
+      "issueId": 599,
+      "url": "pull/599",
+      "description": "Add support for custom compiler options in WebAssembly builds"
     }
   ]
 }
