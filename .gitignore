@@ -6,3 +6,7 @@ node_modules
 /public/
 /target/
 *.out
+
+# Agents
+plans/
+worktrees/
