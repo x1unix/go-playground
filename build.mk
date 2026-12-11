@@ -1,5 +1,14 @@
 GO ?= go
+YARN_UI = $(YARN) --cwd="$(UI)"
+ifeq ($(origin YARN),undefined)
+ifeq ($(IN_NIX_SHELL),)
+YARN := corepack yarn
+# Corepack reads package.json before Yarn can handle --cwd.
+YARN_UI = cd "$(UI)" && $(YARN)
+endif
+endif
 YARN ?= yarn
+
 GOROOT ?= $(shell $(GO) env GOROOT)
 TOOLS ?= ./tools
 PUBLIC_DIR ?= $(UI)/public
@@ -44,12 +53,12 @@ go-index:
 
 .PHONY:check-yarn
 check-yarn:
-	$(call check_tool,$(YARN),'YARN')
+	$(call check_tool,$(firstword $(YARN)),YARN)
 
 .PHONY:preinstall
 preinstall:
 	@echo ":: Checking and installing dependencies..." && \
-	$(YARN) --cwd="$(UI)" install
+	$(YARN_UI) install
 
 .PHONY:build-server
 build-server:
@@ -59,7 +68,7 @@ build-server:
 .PHONY:build-ui
 build-ui:
 	@echo ":: Building UI..." && \
-	$(YARN) --cwd="$(UI)" build
+	$(YARN_UI) build
 
 .PHONY: wasm_exec.js
 wasm_exec.js:

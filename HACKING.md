@@ -73,20 +73,28 @@ With Nix installed and flakes enabled, enter the development environment from th
 nix develop
 ```
 
-The shell provides Go 1.26, Node.js 22, Corepack, Yarn, Make, Git, a C compiler, Mockgen, and Protobuf tools on x86_64/aarch64 Linux and Apple Silicon macOS. `flake.lock` pins the toolchain; the Yarn wrapper uses Corepack to run the version declared in `web/package.json`, including when invoked from the repository root. Corepack may download Yarn on first use. NVM and system-installed Go or Node.js are not required.
+The development shell provides Go, Node.js, and the other tools needed to build and run the project.
 
-Inside the shell, complete the **First-time setup** below, skipping `corepack enable` because the shell already provides Yarn. Enter the shell in each terminal used to run the project. You can also run individual commands with `nix develop -c make wasm`.
+Run the first-time setup commands inside the shell. `make preinstall` installs frontend dependencies, `make wasm` builds WebAssembly binaries, and `make go-index` generates the Go package index for autocomplete.
+
+```sh
+make preinstall
+make wasm
+make go-index
+```
+
+Enter the shell in each terminal used to run the project. You can also run individual commands with `nix develop -c make wasm`.
 
 To update the pinned toolchain, run `nix flake update` and commit the updated `flake.lock`.
 
-### Manual prerequisites
+### Manual setup without Nix
 
-Please ensure that you have installed:
+If you can’t use Nix or prefer a manual setup, install these tools.
 
 - GNU or BSD Make
 - Git
 - Node.js 22 (see `.nvmrc` for the version used by CI; NVM is optional)
-- Corepack, which selects the Yarn version from `web/package.json`.
+- Corepack
 - Go 1.26+
 - A C compiler for cgo.
 - [Mockgen](https://github.com/uber-go/mock) for `make gen`.
@@ -94,24 +102,17 @@ Please ensure that you have installed:
   - [protoc](https://developers.google.com/protocol-buffers)
   - [Protobuf Go plugins](https://grpc.io/docs/languages/go/quickstart/)
 
-### First-time setup
+From the repository root, run the first-time setup commands.
 
-Run following commands to configure a just cloned project:
+```sh
+make preinstall
+make wasm
+make go-index
+```
 
-`make install` is reserved for installing a built project on a local machine; it is not a development setup command.
-
-| Command           | Purpose                                                                                                     |
-| ----------------- | ----------------------------------------------------------------------------------------------------------- |
-| `corepack enable` | Enables [Corepack](https://nodejs.org/api/corepack.html) to use package manager version from `package.json` |
-| `make preinstall` | Installs NPM packages for a web app.                                                                        |
-| `make wasm`       | Builds WebAssembly binaries used by the web app.                                                            |
-| `make go-index`   | Generates Go packages index for autocomplete in web app.                                                    |
+`make install` installs a built project on the local machine.
 
 ### Running Project
-
-> [!IMPORTANT]
-> If you see `command not found: yarn` error, please ensure that Corepack is enabled.
-> See **First-time setup** section.
 
 Front-end web app and Go API server are executed using separate make commands:
 

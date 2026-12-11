@@ -44,9 +44,9 @@ run:
 		$(EXTRA_ARGS)
 
 .PHONY:ui
-ui:
-	@[ ! -d "$(UI)/node_modules" ] && yarn --cwd="$(UI)" install || true
-	@LISTEN_ADDR=$(LISTEN_ADDR) yarn --cwd="$(UI)" start
+ui: check-yarn
+	@if [ ! -d "$(UI)/node_modules" ]; then $(YARN_UI) install; fi
+	@export LISTEN_ADDR=$(LISTEN_ADDR); $(YARN_UI) start
 
 .PHONY: cover
 cover:
