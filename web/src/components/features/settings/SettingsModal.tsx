@@ -158,6 +158,19 @@ class SettingsModal extends ThemeableComponent<Props, SettingsModalState> {
               }
             />
             <SettingsProperty
+              key="autocompleteEnabled"
+              title="Autocomplete"
+              control={
+                <Checkbox
+                  label="Enable autocomplete"
+                  defaultChecked={this.props.monaco?.autocompleteEnabled}
+                  onChange={(_, val) => {
+                    this.touchMonacoProperty('autocompleteEnabled', val)
+                  }}
+                />
+              }
+            />
+            <SettingsProperty
               key="tabSize"
               title="Tab Size"
               description="The number of spaces a tab is equal to."

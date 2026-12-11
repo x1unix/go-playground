@@ -1,4 +1,4 @@
-import { autocompletion, closeBrackets, closeBracketsKeymap, completionKeymap } from '@codemirror/autocomplete'
+import { autocompletion, closeBrackets, closeBracketsKeymap } from '@codemirror/autocomplete'
 import { defaultKeymap, history, historyKeymap } from '@codemirror/commands'
 import {
   bracketMatching,
@@ -30,15 +30,7 @@ export interface SetupOpts {
 }
 
 export const basicSetup = (opts?: SetupOpts) => {
-  const keymaps = [
-    closeBracketsKeymap,
-    defaultKeymap,
-    searchKeymap,
-    historyKeymap,
-    foldKeymap,
-    completionKeymap,
-    lintKeymap,
-  ].flat()
+  const keymaps = [closeBracketsKeymap, defaultKeymap, searchKeymap, historyKeymap, foldKeymap, lintKeymap].flat()
 
   const completion = opts?.completion === false ? [] : [autocompletion(opts?.completion)]
 

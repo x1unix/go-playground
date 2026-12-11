@@ -4,6 +4,7 @@ export interface MonacoSettings {
   fontFamily: string
   fontSize?: number
   tabSize: number
+  autocompleteEnabled: boolean
   fontLigatures: boolean
   cursorBlinking: 'blink' | 'smooth' | 'phase' | 'expand' | 'solid'
   cursorStyle: 'line' | 'block' | 'underline' | 'line-thin' | 'block-outline' | 'underline-thin'
@@ -19,6 +20,7 @@ export interface MonacoSettings {
 export const defaultMonacoSettings: MonacoSettings = {
   fontSize: 12,
   fontFamily: DEFAULT_FONT,
+  autocompleteEnabled: true,
   fontLigatures: false,
   cursorBlinking: 'blink',
   cursorStyle: 'line',

@@ -3,13 +3,12 @@ import React from 'react'
 import { indentWithTab } from '@codemirror/commands'
 import { EditorState, type Extension, type StateEffect } from '@codemirror/state'
 import { EditorView, keymap, type ViewUpdate } from '@codemirror/view'
-import { vscodeKeymap } from '@replit/codemirror-vscode-keymap'
 import { getCM } from '@replit/codemirror-vim'
 import type { Range } from 'vscode-languageserver-protocol'
 
 import { basicSetup } from './extensions/basic'
 import { highlightField } from './extensions/highlight'
-import { newInputModeCompartment } from './extensions/input'
+import { editorVscodeKeymap, newInputModeCompartment } from './extensions/input'
 import { newIndentationCompartment } from './extensions/indentation'
 import { newBufferDiagnosticsRenderer } from './extensions/linter'
 import { newReadOnlyCompartment } from './extensions/readonly'
@@ -47,7 +46,7 @@ import { newAutocompleteExtensions } from './autocomplete'
 import '@vscode/codicons/dist/codicon.css'
 import classes from './Editor.module.css'
 
-const keyBindings = [indentWithTab, ...vscodeKeymap]
+const keyBindings = [indentWithTab, ...editorVscodeKeymap]
 const corePlugins = [defaultThemeStyles, highlightField, keymap.of(keyBindings)]
 
 interface State {
@@ -152,6 +151,7 @@ export class Editor extends React.Component<EditorProps, State> {
         },
       }),
       ...newAutocompleteExtensions({
+        enabled: preferences?.autocompleteEnabled ?? defaultEditorPreferences.autocompleteEnabled,
         theme: getAutocompletePluginTheme(this.currentColorScheme()),
         source: () => this.props.autocomplete,
         isCurrentPath: (path) => this.isCurrentPath(path),
