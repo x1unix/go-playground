@@ -7,7 +7,7 @@
 
 * GNU or BSD Make
 * Git
-* Go 1.22+
+* Go 1.27+
 * [Node Version Manager](https://github.com/nvm-sh/nvm) or Node.js 22.22.0 (see `.nvmrc`)
 * [Yarn](https://yarnpkg.com/) package manager.
 

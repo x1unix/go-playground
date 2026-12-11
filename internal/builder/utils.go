@@ -7,13 +7,13 @@ import (
 
 var (
 	goVersion      string
-	goVersionRegEx = regexp.MustCompile(`(?m)^go (\d+\.\d+\.\d+){1}`)
+	goVersionRegEx = regexp.MustCompile(`^go\s*(\d+\.\d+(?:\.\d+)?)`)
 )
 
 func init() {
 	goVersion = parseGoVersion(runtime.Version())
 	if goVersion == "" {
-		goVersion = "1.25"
+		goVersion = "1.27"
 	}
 }
 
