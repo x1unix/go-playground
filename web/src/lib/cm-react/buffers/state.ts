@@ -6,7 +6,7 @@ import { updateInputModeEffect } from '../extensions/input'
 import { readOnlyEffect } from '../extensions/readonly'
 import { syntaxFromFileName, updateSyntaxEffect } from '../extensions/syntax'
 import { getAutocompletePluginTheme, updateThemeEffect } from '../extensions/themes'
-import { updateAutocompleteThemeEffect } from '../autocomplete/extension'
+import { updateAutocompleteEnabledEffect, updateAutocompleteThemeEffect } from '../autocomplete/extension'
 import { defaultEditorPreferences, EditorPreferences, type EditorProps } from '../props'
 import { bufferStateField, updateBufferStateEffect } from './field'
 import { defaultBufferState, type BufferState } from './types'
@@ -158,6 +158,11 @@ export const checkBufferStateChanges = ({ props, buffState }: CheckBufferStateCh
   const currentPrefs = preferences ?? defaultEditorPreferences
   if (!isInitialised || buffPrefs.inputMode !== currentPrefs.inputMode) {
     effects.push(updateInputModeEffect(currentPrefs.inputMode))
+    changes.preferences = currentPrefs
+  }
+
+  if (!isInitialised || buffPrefs.autocompleteEnabled !== currentPrefs.autocompleteEnabled) {
+    effects.push(updateAutocompleteEnabledEffect(currentPrefs.autocompleteEnabled))
     changes.preferences = currentPrefs
   }
 

@@ -25,6 +25,7 @@ export const defaultEditorPreferences: Readonly<EditorPreferences> = {
   ...defaultThemeConfig,
   inputMode: 'default',
   tabSize: 4,
+  autocompleteEnabled: true,
   showLineNumbers: true,
 }
 
@@ -48,6 +49,9 @@ export interface EditorPreferences {
    * Tab size.
    */
   tabSize: number
+
+  /** Whether to offer code completions. */
+  autocompleteEnabled: boolean
 
   /**
    * Enable font ligatures

@@ -1,3 +1,4 @@
+import { acceptCompletion, startCompletion } from '@codemirror/autocomplete'
 import { Compartment, type Extension } from '@codemirror/state'
 import { keymap } from '@codemirror/view'
 import { emacs } from '@replit/codemirror-emacs'
@@ -6,7 +7,10 @@ import { vscodeKeymap } from '@replit/codemirror-vscode-keymap'
 
 import type { InputMode } from '../types/common'
 
-const vscode = () => keymap.of(vscodeKeymap)
+// Completion activation and acceptance belong to the configurable completion extension.
+export const editorVscodeKeymap = vscodeKeymap.filter(({ run }) => run !== acceptCompletion && run !== startCompletion)
+
+const vscode = () => keymap.of(editorVscodeKeymap)
 
 /**
  * Loads and returns an extension by input mode.

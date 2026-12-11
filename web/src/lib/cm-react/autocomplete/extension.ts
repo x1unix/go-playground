@@ -1,14 +1,16 @@
 import {
   autocompletion,
   completeAnyWord,
+  completionKeymap,
   snippet,
   type Completion,
   type CompletionContext,
+  type CompletionSource,
   type CompletionResult as CMCompletionResult,
 } from '@codemirror/autocomplete'
 import { syntaxTree } from '@codemirror/language'
-import { Compartment, Facet, type Extension, type Text } from '@codemirror/state'
-import { EditorView, hoverTooltip, type Tooltip } from '@codemirror/view'
+import { Compartment, Facet, Prec, type Extension, type Text } from '@codemirror/state'
+import { EditorView, hoverTooltip, keymap, type Tooltip } from '@codemirror/view'
 import { InsertTextFormat, type TextEdit } from 'vscode-languageserver-protocol'
 
 import type { CompletionItem, CompletionResult, EditorAutocompleteSource, HoverResult } from '../types/autocomplete'
@@ -21,6 +23,7 @@ import { MarkupRenderer, renderCompletionDoc } from './doc-renderer'
 import { completionTypeFromKind } from './converter'
 
 export interface AutocompletePluginOptions {
+  enabled?: boolean
   source: () => EditorAutocompleteSource | undefined
   isCurrentPath: (path: string) => boolean
   onStatus?: (status: LoadState, error?: string) => void
@@ -122,6 +125,26 @@ export const applyCompletionItem = (
   })
 }
 
+const completionBindings = completionKeymap.map((binding) =>
+  binding.key === 'Enter' ? { ...binding, key: 'Tab' } : binding,
+)
+
+const completionSourceFacet = Facet.define<CompletionSource, CompletionSource>({
+  combine: (sources) => sources[0],
+})
+const completionCompartment = new Compartment()
+const completionExtensions = [
+  autocompletion({
+    override: [(context) => context.state.facet(completionSourceFacet)(context), completeAnyWord],
+    activateOnTypingDelay: 300,
+    defaultKeymap: false,
+  }),
+  Prec.highest(keymap.of(completionBindings)),
+]
+
+export const updateAutocompleteEnabledEffect = (enabled: boolean) =>
+  completionCompartment.reconfigure(enabled ? completionExtensions : [])
+
 class AutocompletePlugin {
   constructor(private readonly opts: AutocompletePluginOptions) {}
 
@@ -207,10 +230,6 @@ class AutocompletePlugin {
   getExtensions(): Extension[] {
     const { source, isCurrentPath } = this.opts
 
-    const completion = autocompletion({
-      override: [this.buildCompletionSource(), completeAnyWord],
-    })
-
     const hover = hoverTooltip(async (view, pos) => {
       const currentSource = source()
       const syntax = getBufferState(view.state).syntax
@@ -241,7 +260,12 @@ class AutocompletePlugin {
       }
     })
 
-    return [newAutocompleteThemeCompartment(this.opts.theme), completion, hover]
+    return [
+      newAutocompleteThemeCompartment(this.opts.theme),
+      completionSourceFacet.of(this.buildCompletionSource()),
+      completionCompartment.of(this.opts.enabled === false ? [] : completionExtensions),
+      hover,
+    ]
   }
 }
 

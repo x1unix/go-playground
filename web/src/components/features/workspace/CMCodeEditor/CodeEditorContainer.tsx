@@ -130,6 +130,7 @@ export const CodeEditorContainer: React.FC<CodeEditorContainerProps> = ({ onMoun
         fontFamily: monaco.fontFamily ? getFontFamily(monaco.fontFamily) : getDefaultFontFamily(),
         fontSize: monaco.fontSize ?? defaultEditorPreferences.fontSize,
         tabSize: monaco.tabSize,
+        autocompleteEnabled: monaco.autocompleteEnabled,
         fontLigatures: monaco.fontLigatures,
         vimUseSystemClipboard: monaco.vimUseSystemClipboard,
         vimUseRelativeLineNumbers: monaco.vimUseRelativeLineNumbers,
