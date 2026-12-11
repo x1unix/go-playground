@@ -34,7 +34,8 @@ Top-level directories only. To learn about nested packages, read their package d
 ## Environment
 
 1. Use the GitHub CLI (`gh`) for all GitHub interactions (issues, PRs, checks), including API calls via `gh api`. Use a built-in GitHub tool or connector only if `gh` cannot complete the operation. Never use `curl` to call the GitHub API. If neither `gh` nor a connector can complete the operation, report the blocker.
-2. The project uses Nix dev flakes. If `IN_NIX_SHELL` is undefined, prefix **each** command with `nix develop -c` (e.g. `nix develop -c make wasm`). Agent shells usually start fresh for every command, so entering the shell once does not persist.
+2. The project uses a Nix dev flake. If `IN_NIX_SHELL` is undefined, prefix project toolchain commands (Make, Go, Node.js, Yarn, and linters) with `nix develop -c`, e.g. `nix develop -c make wasm`. Inside the dev shell, run these commands directly.
+   - Run Git, `gh`, review tools such as Crit, and ordinary shell operations such as reading or editing files directly.
    - If Nix is not installed, use the manual prerequisites from [HACKING.md](./HACKING.md#manual-prerequisites).
 3. To read dependency source code, look locally first instead of fetching it from the web:
    - JS/TS: `web/node_modules/`.

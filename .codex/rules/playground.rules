@@ -1,0 +1,15 @@
+# Build rules apply inside the dev shell and when entering it for a single command.
+def allow_build(arguments):
+    for wrapper in [[], ["nix", "develop", "-c"]]:
+        prefix_rule(pattern = wrapper + arguments, decision = "allow")
+
+prefix_rule(pattern = ["gh", "pr", ["checks", "diff", "list", "status", "view"]], decision = "allow")
+prefix_rule(pattern = ["gh", "issue", ["list", "status", "view"]], decision = "allow")
+prefix_rule(pattern = ["gh", "run", ["list", "view"]], decision = "allow")
+prefix_rule(pattern = ["gh", "repo", "view"], decision = "allow")
+
+allow_build(["make", ["preinstall", "wasm", "go-index", "imports-index", "ui", "run", "build-ui", "build-server"]])
+allow_build(["go", "test", "./..."])
+allow_build(["golangci-lint", "run"])
+allow_build(["yarn", "--cwd", "web", ["typecheck", "lint"]])
+allow_build(["yarn", "--cwd", "web", "test", "run"])
