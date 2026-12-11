@@ -48,6 +48,6 @@ Copy button for touch devices
   right: var(--terminal-padding-x);
 }
 
-.app-Console__copy[hidden] {
+.app-Console:not(:focus-within) .app-Console__copy {
   display: none;
 }
