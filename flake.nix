@@ -20,7 +20,7 @@
           default = pkgs.mkShell {
             packages = with pkgs; [
               yarn
-              go_1_26
+              go_1_27
               golangci-lint
               nodejs_22
               corepack

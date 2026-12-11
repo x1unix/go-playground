@@ -95,7 +95,7 @@ If you can’t use Nix or prefer a manual setup, install these tools.
 - Git
 - Node.js 22 (see `.nvmrc` for the version used by CI; NVM is optional)
 - Corepack
-- Go 1.26+
+- Go 1.27+
 - A C compiler for cgo.
 - [Mockgen](https://github.com/uber-go/mock) for `make gen`.
 - Protobuf:
