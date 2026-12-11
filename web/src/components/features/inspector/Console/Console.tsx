@@ -50,8 +50,7 @@ const getAddonFromBackend = (backend: RenderingBackend): ITerminalAddon | null =
 
 const CopyButton: React.FC<{
   onClick?: () => void
-  hidden?: boolean
-}> = ({ onClick, hidden }) => {
+}> = ({ onClick }) => {
   const theme = useTheme()
   const styles = useMemo(
     () => ({
@@ -74,9 +73,10 @@ const CopyButton: React.FC<{
       className="app-Console__copy"
       iconProps={{ iconName: 'Copy' }}
       ariaLabel="Copy"
+      // Keep terminal focus when the button is pressed with a pointer.
+      onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
       styles={styles}
-      hidden={hidden}
     />
   )
 }
@@ -86,7 +86,6 @@ const CopyButton: React.FC<{
  */
 export const Console: React.FC<ConsoleProps> = ({ fontFamily, fontSize, status, backend }) => {
   const theme = useXtermTheme()
-  const [isFocused, setIsFocused] = useState(false)
   const [xterm, setXterm] = useState<XTerm | null>(null)
   const renderedEventsRef = useRef(status?.events ?? [])
   const renderedTerminalRef = useRef<Terminal | null>(null)
@@ -220,31 +219,8 @@ export const Console: React.FC<ConsoleProps> = ({ fontFamily, fontSize, status, 
     }
   }, [terminal, backend])
 
-  // Register button on focus
-  useEffect(() => {
-    if (!terminal?.textarea) {
-      return
-    }
-
-    terminal.textarea.addEventListener('focus', () => {
-      setIsFocused(true)
-    })
-
-    terminal.textarea.addEventListener('blur', () => {
-      // Delay before blur to keep enough time for btn click
-      setTimeout(() => {
-        setIsFocused(false)
-      }, 150)
-    })
-
-    return () => {
-      setIsFocused(false)
-    }
-  }, [terminal?.textarea, setIsFocused])
-
   return (
     <div className="app-Console" style={{ '--terminal-bg': theme.background } as any}>
-      <CopyButton hidden={!isFocused} onClick={copySelection} />
       <XTerm
         ref={xtermRefCallback}
         className="app-Console__xterm"
@@ -256,6 +232,7 @@ export const Console: React.FC<ConsoleProps> = ({ fontFamily, fontSize, status, 
           fontFamily,
         }}
       />
+      <CopyButton onClick={copySelection} />
     </div>
   )
 }
