@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"go/parser"
 	"go/token"
-	"golang.org/x/exp/slices"
 	"os"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -80,12 +80,8 @@ func TestTypeToCompletionItem(t *testing.T) {
 			})
 
 			require.NoError(t, json.NewDecoder(f).Decode(&want))
-			slices.SortFunc(got, func(a, b Symbol) bool {
-				return a.Compare(b) == -1
-			})
-			slices.SortFunc(want, func(a, b Symbol) bool {
-				return a.Compare(b) == -1
-			})
+			slices.SortFunc(got, Symbol.Compare)
+			slices.SortFunc(want, Symbol.Compare)
 
 			require.Equal(t, want, got)
 			require.Equal(t, len(got), n)
