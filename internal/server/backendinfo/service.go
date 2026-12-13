@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/avast/retry-go"
+	"github.com/avast/retry-go/v5"
 	"github.com/x1unix/go-playground/pkg/goplay"
 	"go.uber.org/zap"
 	"golang.org/x/sync/errgroup"
@@ -214,16 +214,7 @@ func (svc *BackendVersionService) pullBackendVersions(ctx context.Context) (*Bac
 
 func (svc *BackendVersionService) fetchGoBackendVersionWithRetry(ctx context.Context, backend goplay.Backend) (string, error) {
 	var result string
-	err := retry.Do(
-		func() error {
-			version, err := svc.getGoBackendVersion(ctx, backend)
-			if err != nil {
-				return err
-			}
-
-			result = version
-			return nil
-		},
+	err := retry.New(
 		retry.Attempts(goVersionRetryAttempts),
 		retry.Delay(goVersionRetryDelay),
 		retry.RetryIf(func(err error) bool {
@@ -239,6 +230,16 @@ func (svc *BackendVersionService) fetchGoBackendVersionWithRetry(ctx context.Con
 			svc.logger.Error("failed to get Go version from Go playground, retrying...",
 				zap.Error(err), zap.String("backend", backend), zap.Uint("attempt", n))
 		}),
+	).Do(
+		func() error {
+			version, err := svc.getGoBackendVersion(ctx, backend)
+			if err != nil {
+				return err
+			}
+
+			result = version
+			return nil
+		},
 	)
 
 	return result, err
