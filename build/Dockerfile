@@ -1,13 +1,12 @@
 # syntax=docker/dockerfile:1
 
-ARG NODE_VERSION=22.22.0
 ARG GO_VERSION=1.27
 ARG WASM_API_VER=v3
 ARG APP_VERSION=1.0.0
 ARG GITHUB_URL='https://github.com/x1unix/go-playground'
 ARG PREV_GO_VERSION=1.26
 
-FROM --platform=$BUILDPLATFORM golang:${GO_VERSION}-alpine AS go-base
+FROM --platform=$BUILDPLATFORM docker.io/library/golang:1.27-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS go-base
 
 FROM go-base AS go-build
 WORKDIR /tmp/playground
@@ -39,7 +38,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
         -ldflags="-X 'main.Version=${APP_VERSION}'" \
         ./cmd/playground
 
-FROM --platform=$BUILDPLATFORM node:${NODE_VERSION}-alpine AS ui-build
+FROM --platform=$BUILDPLATFORM docker.io/library/node:22.22.0-alpine@sha256:e4bf2a82ad0a4037d28035ae71529873c069b13eb0455466ae0bc13363826e34 AS ui-build
 WORKDIR /tmp/web
 COPY web/package.json web/yarn.lock web/.yarnrc.yml ./
 RUN --mount=type=cache,target=/root/.cache/yarn,sharing=locked \
@@ -67,7 +66,7 @@ RUN --mount=type=cache,target=/root/.cache/node/corepack,sharing=locked \
     VITE_WASM_BASE_URL=/wasm \
     yarn build
 
-FROM golang:${GO_VERSION}-alpine AS production
+FROM docker.io/library/golang:1.27-alpine@sha256:116c17d8c68fa18fe4d06e6701246279c4640780f2b45d91282fa33b3bc8e3b1 AS production
 WORKDIR /opt/playground
 ENV GOROOT=/usr/local/go
 ENV APP_CLEAN_INTERVAL=10m
