@@ -53,7 +53,11 @@ func start(logger *zap.Logger, cfg *config.Config) error {
 	logger.Info("Starting service",
 		zap.String("version", Version), zap.Any("config", cfg))
 
-	store, err := storage.NewLocalStorage(logger, cfg.Build.BuildDir)
+	store, err := storage.NewLocalStorage(
+		logger,
+		cfg.Build.BuildDir,
+		storage.WithMaxCompilerOutputSize(cfg.Build.MaxCompilerOutputSize),
+	)
 	if err != nil {
 		return err
 	}
@@ -67,6 +71,7 @@ func start(logger *zap.Logger, cfg *config.Config) error {
 	buildCfg := builder.BuildEnvironmentConfig{
 		KeepGoModCache:               cfg.Build.SkipModuleCleanup,
 		IncludedEnvironmentVariables: osutil.SelectEnvironmentVariables(cfg.Build.BypassEnvVarsList...),
+		MaxCompilerOutputSize:        cfg.Build.MaxCompilerOutputSize,
 	}
 	logger.Debug("Loaded list of environment variables used by compiler",
 		zap.Any("vars", buildCfg.IncludedEnvironmentVariables))

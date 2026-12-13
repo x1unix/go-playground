@@ -51,6 +51,10 @@ type BuildEnvironmentConfig struct {
 
 	// KeepGoModCache disables Go modules cache cleanup.
 	KeepGoModCache bool
+
+	// MaxCompilerOutputSize is maximum byte size of captured compiler output.
+	// Defaults to storage.DefaultMaxCompilerOutputSize when <= 0.
+	MaxCompilerOutputSize int
 }
 
 // BuildService is WASM build service
@@ -81,11 +85,7 @@ func (s BuildService) getEnvironmentVariables() []string {
 
 // GetArtifact returns artifact by id
 func (s BuildService) GetArtifact(id storage.ArtifactID) (storage.ReadCloseSizer, error) {
-	artifact, err := s.storage.GetArtifact(id)
-	if err != nil {
-		return nil, err
-	}
-	return artifact.Contents, nil
+	return s.storage.GetArtifactBinary(id)
 }
 
 // Build compiles Go source to WASM and returns result
@@ -121,7 +121,7 @@ func (s BuildService) Build(ctx context.Context, files map[string][]byte, opts B
 	if cached != nil {
 		compilerOutput := string(cached.CompilerOutput)
 		_ = cached.Contents.Close()
-		if compilerOutput == "" && len(opts.CompilerOptions) > 0 {
+		if len(opts.CompilerOptions) > 0 && !cached.HasCompilerOutput && len(cached.CompilerOutput) == 0 {
 			s.log.Debug("cached artifact missing compiler output sidecar, rebuilding", zap.Stringer("artifact", aid))
 		} else {
 			result.CompilerOutput = compilerOutput
@@ -145,7 +145,8 @@ func (s BuildService) Build(ctx context.Context, files map[string][]byte, opts B
 	}
 
 	if err := s.storage.SetArtifact(aid, &storage.Artifact{
-		CompilerOutput: []byte(result.CompilerOutput),
+		CompilerOutput:    []byte(result.CompilerOutput),
+		HasCompilerOutput: len(opts.CompilerOptions) > 0 || len(result.CompilerOutput) > 0,
 	}); err != nil {
 		s.log.Error("failed to store compiler output", zap.Stringer("artifact", aid), zap.Error(err))
 		return nil, err
@@ -198,16 +199,17 @@ func (s BuildService) runGoTool(ctx context.Context, workDir string, args ...str
 	cmd := newGoToolCommand(ctx, args...)
 	cmd.Dir = workDir
 	cmd.Env = s.getEnvironmentVariables()
-	buff := &bytes.Buffer{}
+	buff := storage.NewBoundedBuffer(storage.ResolveMaxCompilerOutputSize(s.config.MaxCompilerOutputSize))
 	cmd.Stderr = buff
 
 	if err := s.cmdRunner.RunCommand(cmd); err != nil {
+		stderr := buff.String()
 		s.log.Debug(
 			"build failed",
-			zap.Error(err), zap.Strings("cmd", cmd.Args), zap.Stringer("stderr", buff),
+			zap.Error(err), zap.Strings("cmd", cmd.Args), zap.String("stderr", stderr),
 		)
 
-		return "", formatBuildError(ctx, err, buff)
+		return "", formatBuildError(ctx, err, stderr)
 	}
 
 	return buff.String(), nil

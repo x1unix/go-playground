@@ -25,11 +25,12 @@ func TestFromFlags(t *testing.T) {
 			ConnectTimeout: 2 * time.Hour,
 		},
 		Build: BuildConfig{
-			BuildDir:          "builddir",
-			CleanupInterval:   1 * time.Hour,
-			BypassEnvVarsList: []string{"FOO", "BAR"},
-			SkipModuleCleanup: true,
-			GoBuildTimeout:    4 * time.Second,
+			BuildDir:              "builddir",
+			CleanupInterval:       1 * time.Hour,
+			BypassEnvVarsList:     []string{"FOO", "BAR"},
+			SkipModuleCleanup:     true,
+			GoBuildTimeout:        4 * time.Second,
+			MaxCompilerOutputSize: 128 * 1024,
 		},
 		Services: ServicesConfig{GoogleAnalyticsID: "GA-123456"},
 		Log: LogConfig{
@@ -62,6 +63,7 @@ func TestFromFlags(t *testing.T) {
 		"-http-write-timeout=6s",
 		"-http-idle-timeout=3s",
 		"-go-build-timeout=4s",
+		"-max-compiler-output-size=131072",
 	}
 
 	fl := flag.NewFlagSet("app", flag.PanicOnError)
@@ -128,11 +130,12 @@ func TestFromEnv(t *testing.T) {
 					ConnectTimeout: 2 * time.Hour,
 				},
 				Build: BuildConfig{
-					BuildDir:          "builddir",
-					CleanupInterval:   1 * time.Hour,
-					BypassEnvVarsList: []string{"FOO", "BAR"},
-					SkipModuleCleanup: true,
-					GoBuildTimeout:    time.Hour,
+					BuildDir:              "builddir",
+					CleanupInterval:       1 * time.Hour,
+					BypassEnvVarsList:     []string{"FOO", "BAR"},
+					SkipModuleCleanup:     true,
+					GoBuildTimeout:        time.Hour,
+					MaxCompilerOutputSize: 128 * 1024,
 				},
 				Services: ServicesConfig{GoogleAnalyticsID: "GA-123456"},
 				Log: LogConfig{
@@ -164,8 +167,9 @@ func TestFromEnv(t *testing.T) {
 				"SENTRY_BREADCRUMB_LEVEL": "debug",
 				"HTTP_READ_TIMEOUT":       "21s",
 				"HTTP_WRITE_TIMEOUT":      "22s",
-				"HTTP_IDLE_TIMEOUT":       "23s",
-				"APP_GO_BUILD_TIMEOUT":    "1h",
+				"HTTP_IDLE_TIMEOUT":            "23s",
+				"APP_GO_BUILD_TIMEOUT":         "1h",
+				"APP_MAX_COMPILER_OUTPUT_SIZE": "131072",
 			},
 		},
 		"parse announcements": {
@@ -228,6 +232,16 @@ func TestConfig_Validate(t *testing.T) {
 					},
 					HTTP: HTTPConfig{
 						WriteTimeout: time.Second,
+					},
+				}
+			},
+		},
+		"negative max compiler output size": {
+			expectErr: "max compiler output size (-1) cannot be negative",
+			cfg: func(_ *testing.T) Config {
+				return Config{
+					Build: BuildConfig{
+						MaxCompilerOutputSize: -1,
 					},
 				}
 			},
