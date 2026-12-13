@@ -23,19 +23,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/cache@v6
-        env:
-          cache-name: npm-cache
-        with:
-          path: "web/node_modules"
-          key: ${{ runner.os }}-build-${{ env.cache-name }}-${{ hashFiles('**/yarn.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-build-${{ env.cache-name }}-
 
-      - name: Set release version
+      - name: Set build env
         run: |
-          echo "Release version ${GITHUB_REF#refs/*/v}"
-          echo "RELEASE_VERSION=${GITHUB_REF#refs/*/v}" >> $GITHUB_ENV
+          RELEASE_VERSION="${GITHUB_REF#refs/*/v}"
+          NODE_VERSION="$(cat .nvmrc)"
+          echo "Release version ${RELEASE_VERSION}"
+          echo "Node version ${NODE_VERSION}"
+          echo "RELEASE_VERSION=${RELEASE_VERSION}" >> "$GITHUB_ENV"
+          echo "NODE_VERSION=${NODE_VERSION}" >> "$GITHUB_ENV"
 
       - name: Login to Docker Hub
         uses: docker/login-action@v4.8.0
@@ -68,53 +64,22 @@ jobs:
         id: buildx
         uses: docker/setup-buildx-action@v4
 
-      - name: Enable Corepack
-        run: corepack enable
-
-      - uses: actions/setup-node@v7
-        with:
-          cache: "yarn"
-          node-version-file: ".nvmrc"
-          cache-dependency-path: "web/yarn.lock"
-
-      - name: Setup dependencies
-        run: sudo apt-get update && sudo apt-get install -y make
-
-      - name: Setup Go ${{ env.GO_VERSION }}
-        uses: actions/setup-go@v7
-        with:
-          go-version: ${{ env.GO_VERSION }}
-          cache-dependency-path: |
-            go.sum
-
-      - name: Build generated frontend files
-        run: make ci-assets
-
-      - name: Build frontend
-        run: |
-          yarn install --immutable && yarn build
-        working-directory: ./web
-        env:
-          NODE_ENV: "production"
-          VITE_VERSION: "${{ env.RELEASE_VERSION }}"
-          VITE_GITHUB_URL: "${{ github.server_url }}/${{ github.repository }}"
-          VITE_GO_VERSION: "${{ env.GO_VERSION }}"
-          VITE_PREV_GO_VERSION: "${{ env.PREV_GO_VERSION }}"
-          VITE_WASM_API_VER: "${{ env.WASM_API_VER }}"
-          VITE_WASM_BASE_URL: "/wasm"
-
       - name: Build and push image
+        id: docker_build
         uses: docker/build-push-action@v7
         with:
           context: .
-          file: ./build/release.dockerfile
+          file: ./build/Dockerfile
           platforms: linux/amd64,linux/arm64
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           build-args: |
+            NODE_VERSION=${{ env.NODE_VERSION }}
             GO_VERSION=${{ env.GO_VERSION }}
+            PREV_GO_VERSION=${{ env.PREV_GO_VERSION }}
             WASM_API_VER=${{ env.WASM_API_VER }}
             APP_VERSION=${{ env.RELEASE_VERSION }}
+            GITHUB_URL=${{ github.server_url }}/${{ github.repository }}
           push: true
 
       - name: Print image digest

@@ -2,7 +2,7 @@ DOCKERFILE ?= ./build/Dockerfile
 IMG_NAME ?= x1unix/go-playground
 
 GO_VERSION ?= $(MIN_GO_VERSION)
-NODE_VERSION ?= 20
+NODE_VERSION ?= $(shell cat .nvmrc)
 
 .PHONY: docker
 docker: docker-image docker-push-image
@@ -38,4 +38,5 @@ docker-image:
 		--build-arg GO_VERSION=$(GO_VERSION) \
 		--build-arg NODE_VERSION=$(NODE_VERSION) \
 		--build-arg WASM_API_VER=$(WASM_API_VER) \
+		$(if $(GITHUB_URL),--build-arg GITHUB_URL="$(GITHUB_URL)") \
 		.

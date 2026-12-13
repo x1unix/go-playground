@@ -4,4 +4,10 @@
 .idea
 .vscode
 web/node_modules
+web/build
+web/.yarn/install-state.gz
+web/public/wasm/*.wasm
+web/public/data/
 target/
+worktrees/
+plans/
