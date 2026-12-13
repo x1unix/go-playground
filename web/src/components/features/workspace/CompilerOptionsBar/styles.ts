@@ -31,5 +31,8 @@ export const getStyles = (theme: ITheme) =>
     field: {
       flex: '1 1 auto',
       minWidth: 0,
+      display: 'flex',
+      alignItems: 'center',
+      gap: '0.25rem',
     },
   })
