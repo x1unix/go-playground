@@ -31,8 +31,9 @@ type ReadCloseSizer interface {
 
 // Artifact is a cached build artifact containing the binary and compiler output.
 type Artifact struct {
-	Contents       ReadCloseSizer
-	CompilerOutput []byte
+	Contents          ReadCloseSizer
+	CompilerOutput    []byte
+	HasCompilerOutput bool
 }
 
 // StoreProvider is abstract artifact storage
@@ -40,6 +41,11 @@ type StoreProvider interface {
 	// GetArtifact returns a cached artifact by id.
 	// Returns ErrNotExists if the artifact is not in cache.
 	GetArtifact(id ArtifactID) (*Artifact, error)
+
+	// GetArtifactBinary returns only the cached artifact binary by id
+	// without reading any compiler output sidecar.
+	// Returns ErrNotExists if the artifact is not in cache.
+	GetArtifactBinary(id ArtifactID) (ReadCloseSizer, error)
 
 	// SetArtifact stores artifact metadata for an id.
 	SetArtifact(id ArtifactID, e *Artifact) error

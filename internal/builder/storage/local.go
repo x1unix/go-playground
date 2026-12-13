@@ -42,17 +42,31 @@ func (c cachedFile) Read(p []byte) (n int, err error) {
 
 // LocalStorage is local build artifact storage
 type LocalStorage struct {
-	log     *zap.Logger
-	useLock *sync.Mutex
-	dirty   *abool.AtomicBool
-	gcRun   *abool.AtomicBool
-	workDir string
-	srcDir  string
-	binDir  string
+	log                   *zap.Logger
+	useLock               *sync.Mutex
+	dirty                 *abool.AtomicBool
+	gcRun                 *abool.AtomicBool
+	workDir               string
+	srcDir                string
+	binDir                string
+	maxCompilerOutputSize int
+}
+
+// LocalStorageOption configures LocalStorage behavior.
+type LocalStorageOption func(*LocalStorage)
+
+// WithMaxCompilerOutputSize sets the maximum byte budget for stored and read
+// compiler diagnostic output sidecars. Non-positive values keep the default.
+func WithMaxCompilerOutputSize(limit int) LocalStorageOption {
+	return func(s *LocalStorage) {
+		if limit > 0 {
+			s.maxCompilerOutputSize = limit
+		}
+	}
 }
 
 // NewLocalStorage constructs new local storage
-func NewLocalStorage(log *zap.Logger, baseDir string) (ls *LocalStorage, err error) {
+func NewLocalStorage(log *zap.Logger, baseDir string, opts ...LocalStorageOption) (ls *LocalStorage, err error) {
 	var isDirty bool
 	logger := log.Named("storage")
 	workDir := filepath.Join(baseDir, workDirName)
@@ -71,15 +85,27 @@ func NewLocalStorage(log *zap.Logger, baseDir string) (ls *LocalStorage, err err
 		logger.Info("storage directory is not empty and dirty")
 	}
 
-	return &LocalStorage{
-		log:     logger,
-		workDir: workDir,
-		useLock: &sync.Mutex{},
-		dirty:   abool.NewBool(isDirty),
-		gcRun:   abool.NewBool(false),
-		binDir:  filepath.Join(workDir, binDirName),
-		srcDir:  filepath.Join(workDir, srcDirName),
-	}, nil
+	store := &LocalStorage{
+		log:                   logger,
+		workDir:               workDir,
+		useLock:               &sync.Mutex{},
+		dirty:                 abool.NewBool(isDirty),
+		gcRun:                 abool.NewBool(false),
+		binDir:                filepath.Join(workDir, binDirName),
+		srcDir:                filepath.Join(workDir, srcDirName),
+		maxCompilerOutputSize: DefaultMaxCompilerOutputSize,
+	}
+	for _, opt := range opts {
+		if opt != nil {
+			opt(store)
+		}
+	}
+
+	return store, nil
+}
+
+func (s LocalStorage) maxOutputSize() int {
+	return ResolveMaxCompilerOutputSize(s.maxCompilerOutputSize)
 }
 
 func isDirDirty(dir string) (bool, error) {
@@ -103,38 +129,61 @@ func (s LocalStorage) getCompilerOutputLocation(id ArtifactID) string {
 	return filepath.Join(s.binDir, id.Ext("stderr"))
 }
 
-// GetArtifact implements StoreProvider interface.
-func (s LocalStorage) GetArtifact(id ArtifactID) (*Artifact, error) {
-	s.useLock.Lock()
-	defer s.useLock.Unlock()
-
+func (s LocalStorage) openArtifactBinary(id ArtifactID) (cachedFile, error) {
 	f, err := os.Open(s.getOutputLocation(id))
 	if os.IsNotExist(err) {
-		return nil, ErrNotExists
+		return cachedFile{}, ErrNotExists
 	}
 	if err != nil {
-		return nil, err
+		return cachedFile{}, err
 	}
 
 	stat, err := f.Stat()
 	if err != nil {
 		_ = f.Close()
+		return cachedFile{}, err
+	}
+
+	return cachedFile{
+		ReadCloser: f,
+		size:       stat.Size(),
+		useLock:    s.useLock,
+	}, nil
+}
+
+// GetArtifactBinary implements StoreProvider interface.
+func (s LocalStorage) GetArtifactBinary(id ArtifactID) (ReadCloseSizer, error) {
+	s.useLock.Lock()
+	defer s.useLock.Unlock()
+
+	f, err := s.openArtifactBinary(id)
+	if err != nil {
 		return nil, err
 	}
 
-	data, err := os.ReadFile(s.getCompilerOutputLocation(id))
-	if err != nil && !os.IsNotExist(err) {
-		_ = f.Close()
+	return f, nil
+}
+
+// GetArtifact implements StoreProvider interface.
+func (s LocalStorage) GetArtifact(id ArtifactID) (*Artifact, error) {
+	s.useLock.Lock()
+	defer s.useLock.Unlock()
+
+	contents, err := s.openArtifactBinary(id)
+	if err != nil {
+		return nil, err
+	}
+
+	data, hasOutput, err := readBoundedFile(s.getCompilerOutputLocation(id), s.maxOutputSize())
+	if err != nil {
+		_ = contents.Close()
 		return nil, err
 	}
 
 	return &Artifact{
-		Contents: cachedFile{
-			ReadCloser: f,
-			size:       stat.Size(),
-			useLock:    s.useLock,
-		},
-		CompilerOutput: data,
+		Contents:          contents,
+		CompilerOutput:    data,
+		HasCompilerOutput: hasOutput,
 	}, nil
 }
 
@@ -143,18 +192,68 @@ func (s LocalStorage) SetArtifact(id ArtifactID, e *Artifact) error {
 	s.useLock.Lock()
 	defer s.useLock.Unlock()
 
+	if e == nil {
+		return nil
+	}
+
 	if err := os.MkdirAll(s.binDir, perm); err != nil && !os.IsExist(err) {
 		return fmt.Errorf("failed to create artifact directory: %w", err)
 	}
 
-	if len(e.CompilerOutput) == 0 {
+	if !e.HasCompilerOutput && len(e.CompilerOutput) == 0 {
 		if err := os.Remove(s.getCompilerOutputLocation(id)); err != nil && !os.IsNotExist(err) {
 			return err
 		}
 		return nil
 	}
 
-	return os.WriteFile(s.getCompilerOutputLocation(id), e.CompilerOutput, perm)
+	maxSize := s.maxOutputSize()
+	output := e.CompilerOutput
+	if len(output) > maxSize {
+		output = TruncateCompilerOutput(output, maxSize)
+	}
+
+	return writeFileAtomic(s.binDir, s.getCompilerOutputLocation(id), output, perm)
+}
+
+var writeTempFileContent = func(f *os.File, data []byte) error {
+	_, err := f.Write(data)
+	return err
+}
+
+func writeFileAtomic(dir, destPath string, data []byte, filePerm os.FileMode) error {
+	tmpFile, err := os.CreateTemp(dir, filepath.Base(destPath)+".tmp-*")
+	if err != nil {
+		return err
+	}
+	tmpName := tmpFile.Name()
+	cleanup := true
+	defer func() {
+		if cleanup {
+			_ = os.Remove(tmpName)
+		}
+	}()
+
+	if err := tmpFile.Chmod(filePerm); err != nil {
+		_ = tmpFile.Close()
+		return err
+	}
+
+	if err := writeTempFileContent(tmpFile, data); err != nil {
+		_ = tmpFile.Close()
+		return err
+	}
+
+	if err := tmpFile.Close(); err != nil {
+		return err
+	}
+
+	if err := os.Rename(tmpName, destPath); err != nil {
+		return err
+	}
+
+	cleanup = false
+	return nil
 }
 
 // CreateWorkspace implements storage interface

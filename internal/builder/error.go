@@ -1,7 +1,6 @@
 package builder
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -50,9 +49,9 @@ func checkContextErrors(err error) (error, bool) {
 	return nil, false
 }
 
-func formatBuildError(ctx context.Context, err error, buff *bytes.Buffer) error {
-	if buff.Len() > 0 {
-		return newBuildError(buff.String())
+func formatBuildError(ctx context.Context, err error, stderr string) error {
+	if len(stderr) > 0 {
+		return newBuildError(stderr)
 	}
 
 	newErr, ok := checkContextErrors(err)

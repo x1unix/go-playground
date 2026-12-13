@@ -9,16 +9,18 @@ import (
 
 	"github.com/kelseyhightower/envconfig"
 	"github.com/x1unix/go-playground/internal/announcements"
+	"github.com/x1unix/go-playground/internal/builder/storage"
 	"github.com/x1unix/go-playground/pkg/goplay"
 	"github.com/x1unix/go-playground/pkg/util/cmdutil"
 )
 
 const (
-	DefaultWriteTimeout   = 60 * time.Second
-	DefaultReadTimeout    = 15 * time.Second
-	DefaultIdleTimeout    = 90 * time.Second
-	DefaultGoBuildTimeout = 40 * time.Second
-	DefaultCleanInterval  = 10 * time.Minute
+	DefaultWriteTimeout          = 60 * time.Second
+	DefaultReadTimeout           = 15 * time.Second
+	DefaultIdleTimeout           = 90 * time.Second
+	DefaultGoBuildTimeout        = 40 * time.Second
+	DefaultCleanInterval         = 10 * time.Minute
+	DefaultMaxCompilerOutputSize = storage.DefaultMaxCompilerOutputSize
 )
 
 type HTTPConfig struct {
@@ -82,6 +84,9 @@ type BuildConfig struct {
 	//
 	// Empty value disables environment variable filter.
 	BypassEnvVarsList []string `envconfig:"APP_PERMIT_ENV_VARS" json:"bypassEnvVarsList"`
+
+	// MaxCompilerOutputSize is maximum byte size of captured WASM compiler output.
+	MaxCompilerOutputSize int `envconfig:"APP_MAX_COMPILER_OUTPUT_SIZE" json:"maxCompilerOutputSize"`
 }
 
 func (cfg *BuildConfig) mountFlagSet(f *flag.FlagSet) {
@@ -90,6 +95,7 @@ func (cfg *BuildConfig) mountFlagSet(f *flag.FlagSet) {
 	f.DurationVar(&cfg.CleanupInterval, "clean-interval", DefaultCleanInterval, "Build directory cleanup interval")
 	f.DurationVar(&cfg.GoBuildTimeout, "go-build-timeout", DefaultGoBuildTimeout, "Go program build timeout.")
 	f.Var(cmdutil.NewStringsListValue(&cfg.BypassEnvVarsList), "permit-env-vars", "Comma-separated allow list of environment variables passed to Go compiler tool")
+	f.IntVar(&cfg.MaxCompilerOutputSize, "max-compiler-output-size", DefaultMaxCompilerOutputSize, "Maximum byte size of captured WASM compiler output")
 }
 
 type ServicesConfig struct {
@@ -125,6 +131,13 @@ func (cfg Config) Validate() error {
 		return fmt.Errorf(
 			"go build timeout (%s) exceeds HTTP response timeout (%s)",
 			cfg.Build.GoBuildTimeout, cfg.HTTP.WriteTimeout,
+		)
+	}
+
+	if cfg.Build.MaxCompilerOutputSize < 0 {
+		return fmt.Errorf(
+			"max compiler output size (%d) cannot be negative",
+			cfg.Build.MaxCompilerOutputSize,
 		)
 	}
 
